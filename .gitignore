@@ -1,0 +1,9 @@
+# 個人情報を含むものは絶対にコミットしない
+config.yaml
+*.csv
+*.ofx
+
+# ビルド成果物
+/dist/
+/gnucash-csv2ofx
+/gnucash-csv2ofx.exe

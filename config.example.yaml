@@ -1,0 +1,16 @@
+# gnucash-csv2ofx 設定ファイルの例
+# このファイルを config.yaml にコピーして、自分の口座に書き換えてください。
+# config.yaml は個人情報を含むため、リポジトリにコミットしないでください。
+#
+# 探索順: --config 指定 → カレントフォルダ → exeと同じフォルダ
+#         → %APPDATA%\gnucash-csv2ofx\config.yaml (Windows)
+#         → ~/.config/gnucash-csv2ofx/config.yaml (Linux/macOS)
+
+accounts:
+  - id: mufg-main            # ローカルな別名（--account で使う）
+    bank: mufg               # 形式定義の id（三菱UFJ銀行）
+    acct_id: "0005-0000"     # OFXのACCTID。一度決めたら変えないこと
+                             # （変えるとGnuCashが別口座と認識します）
+    acct_type: SAVINGS       # 普通預金は SAVINGS、当座は CHECKING
+    currency: JPY
+    gnucash_account: "資産:銀行:三菱UFJ銀行"  # 確認用。OFXには書き込まれません
