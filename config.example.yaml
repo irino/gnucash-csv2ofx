@@ -14,3 +14,9 @@ accounts:
     acct_type: SAVINGS       # 普通預金は SAVINGS、当座は CHECKING
     currency: JPY
     gnucash_account: "資産:銀行:三菱UFJ銀行"  # GnuCashの口座名フルパス。CSV出力のAccount列に使われます（OFXには書き込まれません）
+  - id: smtb-main
+    bank: smtb               # ドコモSMTBネット銀行
+    acct_id: "0038-0000"
+    acct_type: SAVINGS
+    currency: JPY
+    gnucash_account: "資産:銀行:ドコモSMTBネット銀行"

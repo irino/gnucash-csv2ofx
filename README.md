@@ -11,6 +11,7 @@ GnuCash標準のCSVインポートと違い、各取引に安定した FITID を
 | 銀行 | 形式定義 | 状態 |
 |---|---|---|
 | 三菱UFJ銀行 | [formats/mufg.yaml](formats/mufg.yaml) | 実装済み |
+| ドコモSMTBネット銀行 | [formats/smtb.yaml](formats/smtb.yaml) | 実装済み |
 
 銀行の判定はCSVのヘッダー行で行います。
 
