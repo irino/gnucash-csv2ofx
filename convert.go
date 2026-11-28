@@ -45,6 +45,18 @@ func (t *Transaction) fitID(acctID string) string {
 	return hex.EncodeToString(sum[:])[:32]
 }
 
+// displayName returns the description shown in GnuCash: the bank's
+// 摘要 (Name) and 摘要内容 (Memo) combined with a single space.
+func (t *Transaction) displayName() string {
+	if t.Memo == "" {
+		return t.Name
+	}
+	if t.Name == "" {
+		return t.Memo
+	}
+	return t.Name + " " + t.Memo
+}
+
 // Statement is one parsed CSV file.
 type Statement struct {
 	BankID   string // format id, e.g. "mufg"

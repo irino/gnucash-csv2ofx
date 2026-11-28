@@ -19,7 +19,7 @@ import (
 	"strings"
 )
 
-func convertFile(cfg *Config, accountID, outDir, path string) error {
+func convertFile(cfg *Config, cfgPath, accountID, format string, includeDup bool, outDir, path string) error {
 	f, err := os.Open(path)
 	if err != nil {
 		return err
@@ -34,29 +34,63 @@ func convertFile(cfg *Config, accountID, outDir, path string) error {
 	if err != nil {
 		return err
 	}
-	ofx, err := writeOFX(st, acct)
-	if err != nil {
-		return err
-	}
 
 	dir := outDir
 	if dir == "" {
 		dir = filepath.Dir(path)
 	}
-	base := filepath.Base(path)
-	base = strings.TrimSuffix(base, filepath.Ext(base)) + ".ofx"
-	out := filepath.Join(dir, base)
-	if err := os.WriteFile(out, ofx, 0o644); err != nil {
+	base := strings.TrimSuffix(filepath.Base(path), filepath.Ext(path))
+
+	shown := st // transactions actually written out (after duplicate filtering)
+	skipped := 0
+	var data []byte
+	var out string
+	var hist *history
+	var histPath string
+	switch format {
+	case "ofx":
+		data, err = writeOFX(st, acct)
+		if err != nil {
+			return err
+		}
+		out = filepath.Join(dir, base+".ofx")
+	case "csv":
+		histPath = historyPath(cfgPath)
+		hist, err = loadHistory(histPath)
+		if err != nil {
+			return err
+		}
+		shown, skipped = filterExported(st, hist, acct.AcctID, includeDup)
+		data, err = writeGnuCashCSV(shown, acct)
+		if err != nil {
+			return err
+		}
+		out = filepath.Join(dir, base+".gnucash.csv")
+	default:
+		return fmt.Errorf("--format は ofx か csv を指定してください（%q）", format)
+	}
+	if err := os.WriteFile(out, data, 0o644); err != nil {
 		return err
+	}
+	if hist != nil {
+		// Record what was exported only after the file is safely
+		// written, so a failed write never marks rows as exported.
+		for i := range shown.Txns {
+			t := &shown.Txns[i]
+			hist.record(acct.AcctID, t.fitID(acct.AcctID), t, filepath.Base(out))
+		}
+		if err := hist.save(histPath); err != nil {
+			return fmt.Errorf("履歴ファイルの保存に失敗: %w", err)
+		}
 	}
 
 	for _, w := range st.checkBalances() {
 		fmt.Fprintf(os.Stderr, "警告: %s\n", w)
 	}
 	var from, to string
-	if len(st.Txns) > 0 {
-		min, max := st.Txns[0].Date, st.Txns[0].Date
-		for _, t := range st.Txns {
+	if len(shown.Txns) > 0 {
+		min, max := shown.Txns[0].Date, shown.Txns[0].Date
+		for _, t := range shown.Txns {
 			if t.Date.Before(min) {
 				min = t.Date
 			}
@@ -66,13 +100,19 @@ func convertFile(cfg *Config, accountID, outDir, path string) error {
 		}
 		from, to = min.Format("2006/1/2"), max.Format("2006/1/2")
 	}
-	fmt.Printf("%s -> %s（%d件, %s〜%s, 口座: %s）\n", filepath.Base(path), out, len(st.Txns), from, to, acct.ID)
+	note := ""
+	if skipped > 0 {
+		note = fmt.Sprintf("、%d件は出力済みのため除外", skipped)
+	}
+	fmt.Printf("%s -> %s（%d件, %s〜%s, 口座: %s%s）\n", filepath.Base(path), out, len(shown.Txns), from, to, acct.ID, note)
 	return nil
 }
 
 func run() int {
 	configPath := flag.String("config", "", "config.yaml のパス")
 	accountID := flag.String("account", "", "使う口座の id（同銀行に複数口座がある場合）")
+	format := flag.String("format", "ofx", "出力形式: ofx | csv（GnuCash統一CSV）")
+	includeDup := flag.Bool("include-duplicates", false, "CSV形式で、出力済みの取引も再出力する")
 	outDir := flag.String("out-dir", "", "出力先フォルダ（既定: CSVと同じフォルダ）")
 	noPause := flag.Bool("no-pause", false, "Windowsで終了前にキー入力待ちをしない")
 	flag.Parse()
@@ -105,7 +145,7 @@ func run() int {
 
 	failed := false
 	for _, path := range flag.Args() {
-		if err := convertFile(cfg, *accountID, *outDir, path); err != nil {
+		if err := convertFile(cfg, cfgFile, *accountID, *format, *includeDup, *outDir, path); err != nil {
 			fmt.Fprintf(os.Stderr, "エラー: %s: %v\n", path, err)
 			failed = true
 		}

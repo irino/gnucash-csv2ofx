@@ -2,19 +2,13 @@ package main
 
 import (
 	"bytes"
-	"io"
 	"strings"
 	"testing"
+	"unicode/utf8"
 
 	"golang.org/x/text/encoding/japanese"
 	"golang.org/x/text/transform"
 )
-
-func io_ReadAllSJIS(b []byte) (string, error) {
-	r := transform.NewReader(bytes.NewReader(b), japanese.ShiftJIS.NewDecoder())
-	out, err := io.ReadAll(r)
-	return string(out), err
-}
 
 func toSJIS(t *testing.T, s string) []byte {
 	t.Helper()
@@ -100,17 +94,17 @@ func TestWriteOFX(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	// Output is Shift_JIS; decode it back for assertions.
-	dec, err := io_ReadAllSJIS(out)
-	if err != nil {
-		t.Fatal(err)
+	// Output must be UTF-8 (the Shift_JIS build did not import into GnuCash).
+	if !utf8.Valid(out) {
+		t.Fatal("OFX output is not valid UTF-8")
 	}
+	dec := string(out)
 	for _, want := range []string{
-		"OFXHEADER:100", "CHARSET:932",
+		"OFXHEADER:100", "ENCODING:UTF-8", "CHARSET:UTF-8",
 		"<BANKID>0005", "<ACCTID>0005-1234",
 		"<TRNTYPE>DEBIT", "<TRNAMT>-3000",
 		"<TRNTYPE>CREDIT", "<TRNAMT>200000",
-		"<NAME>口座振替", "<MEMO>テスト給与",
+		"<NAME>口座振替 テスト電気料金", "<NAME>振込 テスト給与",
 		"<BALAMT>201371",
 		"<DTPOSTED>20261101120000[+9:JST]",
 	} {
@@ -120,6 +114,9 @@ func TestWriteOFX(t *testing.T) {
 	}
 	if strings.Count(dec, "<STMTTRN>") != 3 {
 		t.Errorf("STMTTRN count = %d, want 3", strings.Count(dec, "<STMTTRN>"))
+	}
+	if strings.Contains(dec, "<MEMO>") {
+		t.Error("MEMO must not be emitted; 摘要内容 belongs in NAME")
 	}
 }
 

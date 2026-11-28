@@ -13,4 +13,4 @@ accounts:
                              # （変えるとGnuCashが別口座と認識します）
     acct_type: SAVINGS       # 普通預金は SAVINGS、当座は CHECKING
     currency: JPY
-    gnucash_account: "資産:銀行:三菱UFJ銀行"  # 確認用。OFXには書き込まれません
+    gnucash_account: "資産:銀行:三菱UFJ銀行"  # GnuCashの口座名フルパス。CSV出力のAccount列に使われます（OFXには書き込まれません）

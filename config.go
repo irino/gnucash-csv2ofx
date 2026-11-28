@@ -18,7 +18,7 @@ type Account struct {
 	AcctID         string `yaml:"acct_id"`         // OFX ACCTID; must stay stable once chosen
 	AcctType       string `yaml:"acct_type"`       // CHECKING, SAVINGS, MONEYMRKT, CREDITLINE
 	Currency       string `yaml:"currency"`        // e.g. JPY
-	GnuCashAccount string `yaml:"gnucash_account"` // for human verification only; not written to OFX
+	GnuCashAccount string `yaml:"gnucash_account"` // full GnuCash account path; written as the Account column in CSV output (not used in OFX)
 }
 
 type Config struct {
